@@ -1,198 +1,164 @@
-This project contains a small, self-contained pipeline that estimates **job seniority** using a **hybrid model**:
+# Job taxonomy & seniority computation
 
-- **Embeddings model**: multilingual sentence transformer `sentence-transformers/LaBSE`.
-- **Keyword rules**: configurable in `data/in/keywords_seniority.csv`.
-- **Standardized taxonomy**: ISCO-08 `minor_label` groups with manual seniority scores in `data/in/isco_08.csv`.
+This project estimates **standardized job titles**, **departments**, and **seniority scores** (0–7) for free-text job titles using:
 
-The goal is to get a **stable, interpretable seniority signal** that:
-
-- Highlights **important stakeholders** (C-level, VP, Directors, Heads, key managers, senior professionals).
-- Still works for **free-text titles** (employees, external roles) in multiple languages.
+- **BERTopic** for standardized categories of job titles (not ISCO-08).
+- **Keyword rules** in `keywords_seniority.csv`.
+- **Embeddings model**: `sentence-transformers/all-MiniLM-L6-v2` for semantic matching.
 
 ---
 
-### Input data
+## Input & output
 
-- **`data/in/isco.csv`**  
-  Raw ISCO-08 data (official classification).
+**Keboola project:**
 
-- **`data/in/isco_08.csv`**  
-  - One row per ISCO **minor group**.  
-  - Columns:
-    - `minor_label`: standardized ISCO-08 minor group name.
-    - `seniority`: our manual 0–7 score (0 = lowest, 7 = highest), tuned for a tech company and stakeholder focus.
+- **Original transformation:** [keboola.python-transformation-v2](https://connection.us-east4.gcp.keboola.com/admin/projects/358/transformations-v2/keboola.python-transformation-v2/01kbbg9zycrsb0sxee0sp311kd)
+- **Transformation in flow:** [kds-team.app-custom-python](https://connection.us-east4.gcp.keboola.com/admin/projects/358/components/kds-team.app-custom-python/01keahmekpn08rwh4kjqgggewz)
 
-- **`data/in/keywords_seniority.csv`**  
-  - Free-form keyword mapping used for quick seniority hints.  
-  - Columns:
-    - `keyword`: text to search in job titles (e.g. `junior`, `senior`, `manager`, `vp`, `ceo`, `product owner`).
-    - `score`: numeric 0–7 seniority weight.
+**Input:**
 
-- **`data/in/employee.csv`**  
-  - Internal employee snapshot.  
-  - Must contain:
-    - `full_name`
-    - `job_title`
-    - plus any other HR fields you need downstream.
+- `job_title` (free-text)
+
+**Output:**
+
+- `Standardized_Job_Title__c` — semantically closest title from the BERTopic taxonomy
+- `Standardized_Departments__c` — department from the taxonomy mapping
+- `Seniority__c` — predicted seniority score 0–7
 
 ---
 
-### Core logic in `seniority_level_isco.py`
+## Why we built it
 
-#### 1. Loading configuration
-
-- The script first loads:
-  - `keywords_seniority` from `data/in/keywords_seniority.csv` into a Python `dict[keyword -> float]`.
-  - ISCO taxonomy from `data/in/isco_08.csv` into:
-    - `level3_titles_list`: list of `minor_label` strings.
-    - `level3_seniority_map`: `dict[minor_label -> seniority (0–7)]`.
-
-- It then initializes the **LaBSE** model once:
-  - Encodes all ISCO `minor_label` values into `level3_embeddings_tensor`.
-  - Encodes all keyword strings into `keyword_embeddings_tensor`.
-
-This keeps all heavy work (embeddings) outside the main per-row loop.
-
-#### 2. Preprocessing titles
-
-- Function `preprocess_title(title: str) -> str`:
-  - Lowercases the text.
-  - Strips whitespace.
-  - Removes most punctuation except dashes (good for `c-level`, `mid-level`, etc.).
-
-This makes keyword detection and embedding more stable.
-
-#### 3. Keyword scoring (symbolic component)
-
-There are two stages:
-
-- **Direct match** – `get_keyword_score(...)`:
-  - Searches the preprocessed title for **exact keyword tokens** from `keywords_seniority`.
-  - If it finds any:
-    - It returns:
-      - `keyword_score`: **average** of all matched keyword scores (so a title like “Senior Principal Engineer” blends both).
-      - `keyword_source = "primary"`.
-      - `keyword_label`: list of matched keywords.
-
-- **Semantic fallback** – `get_semantic_keyword_score(...)`:
-  - Used when no direct keyword match is found.
-  - Steps:
-    - Compute cosine similarity between the **title embedding** and all **keyword embeddings**.
-    - Take only the **single best keyword**.
-    - Return:
-      - `best_score`: seniority score of that keyword.
-      - `best_keyword`: name of that keyword.
-      - `best_similarity`: similarity value (for diagnostics).
-
-This gives us a symbolic seniority hint even when the exact keyword is not present but the title is semantically close (e.g. a non-English title).
-
-#### 4. ISCO taxonomy scoring (embedding + manual seniority)
-
-- Function `get_taxonomy_score(...)`:
-  - Computes cosine similarity between the **title embedding** and all ISCO `minor_label` embeddings.
-  - Picks top-`k` closest ISCO groups (default `k=3`).
-  - For each of these top-`k`:
-    - Looks up their **manual ISCO seniority** from `level3_seniority_map`.
-    - Computes a **weighted average** where:
-      - Weights = cosine similarity.
-      - Values = ISCO `seniority` (0–7).
-
-Result: a **taxonomy_score** that is:
-
-- High if the title is close to high-seniority ISCO groups (e.g. managers, senior professionals).
-- Low if it is close to low-seniority groups (e.g. labourers, elementary occupations).
-
-#### 5. Hybrid combination (keyword + ISCO)
-
-The main worker `process_roles(...)` does this per title:
-
-1. **Handle empty titles**:
-   - If `job_title` is missing/empty, it returns:
-     - `predicted_seniority = -1.0` (explicit "no signal").
-
-2. **Compute embeddings and scores**:
-   - Embed the cleaned title with LaBSE.
-   - Compute:
-     - `keyword_score`, `keyword_source`, `keyword_label`, `keyword_similarity`.
-     - `taxonomy_score` using the ISCO minor groups.
-
-3. **Blend logic**:
-
-- If `keyword_source == "semantic"` (no direct keyword, we used embedding fallback):
-
-  - We **average** the two signals:
-
-    - `pseudo_seniority = mean(keyword_score, taxonomy_score)` (ignoring NaNs).
-
-  - Rationale: both signals are somewhat noisy in this case, so averaging prevents over-trust in a single weak cue.
-
-- Else (we have a direct keyword hit, `keyword_source == "primary"`):
-
-  - We take the **maximum**:
-
-    - `pseudo_seniority = max(keyword_score, taxonomy_score)` (ignoring NaNs).
-
-  - Rationale: direct keywords like `ceo`, `vp`, `director`, `senior` are strong priors.
-    - If taxonomy suggests a lower seniority, we **trust the clear keyword**.
-
-The final **`predicted_seniority`** column in the output is equal to this `pseudo_seniority`.
+- **Identify key decision makers** in companies and sort contacts by seniority.
+- **Prioritize outreach** towards stakeholders with real influence.
+- **Consistent, explainable seniority scoring** across many job titles and languages.
 
 ---
 
-### What `seniority_level_isco.py` produces
+## How we compute the seniority score
 
-When you run:
+We estimate a seniority score **0–7** for each job title:
 
-```bash
-python src/utils/seniority_level_isco.py
-```
+- **0** = very junior / no responsibility  
+- **7** = top decision makers (C-level, VP, Directors, key Heads)
 
-the script generates two main outputs:
+The pipeline uses three components:
 
-- **`data/out/isco_08_seniority.csv`**
-  - One row per ISCO minor label.
-  - Columns:
-    - `minor_label`
-    - `keyword_score`, `keyword_source`, `keyword_label`, `keyword_similarity`
-    - `taxonomy_score`
-    - `predicted_seniority`
-  - This is a **calibrated ISCO-based seniority table**, combining your manual `seniority` and model signals.
+### 1. Standardized jobs from BERTopic-generated dataset
 
-- **`data/out/employee_predicted_isco.csv`**
-  - One row per employee from `data/in/employee.csv`.
-  - Original columns (e.g. `employee_id`, `full_name`, `job_title`, `team`, `location`, …).
-  - Plus:
-    - `keyword_score`
-    - `keyword_source` (`primary` / `semantic` / `None`)
-    - `keyword_label` (matched keywords or closest keyword)
-    - `keyword_similarity` (only for semantic fallback)
-    - `taxonomy_score` (ISCO-based embedding + manual seniority)
-    - `predicted_seniority` (final blended seniority)
+The taxonomy was generated by the **BERTopic()** algorithm for topic modeling and preprocessing.
 
-This gives you **transparent diagnostics**:
+- It contains **99 job titles** with: `standardized_job_title`, `seniority`, `department`.
+- Each title has a seniority level 0–7 reflecting how influential that role typically is in a tech-company context.
 
-- You can see **why** a given seniority was chosen (which keyword and which ISCO group drove it).
-- You can refine:
-  - `data/in/isco_08.csv` if some standardized occupations are too low/high.
-  - `data/in/keywords_seniority.csv` if some keywords are mis-weighted.
+Example rows:
+
+| standardized_job_title              | seniority | department        |
+|------------------------------------|-----------|--------------------|
+| account executive sales manager     | 3         | Sales              |
+| chief technology officer           | 7         | Executive C-Level  |
+| head of data management operations | 6         | Data & Analytics   |
+| data scientist                     | 3         | Data & Analytics   |
+| vice president of sales            | 7         | Executive C-Level  |
+
+(Full list is in the taxonomy table used by the transformation.)
+
+### 2. Keywords from job titles (`keywords_seniority.csv`)
+
+A configurable table maps keywords to numeric seniority weights.
+
+- Examples: `junior` → 1, `senior` → 5, `manager` → 5, `vp` → 7, `director` → 7, `ceo` → 7, `product owner` → 5, etc.
+- Supports multiple languages (e.g. `ředitel`, `vedoucí`, `asistent`).
+
+Used for **direct keyword matching** in the job title (and optionally for semantic fallback).
+
+### 3. AI embeddings model (`sentence-transformers/all-MiniLM-L6-v2`)
+
+A multilingual model that measures **how similar two phrases are** semantically.
+
+- Used to match free-text job titles to:
+  - the standardized job title groups, and  
+  - the keyword list  
+even when wording or language differs.
 
 ---
 
-### Interpreting the scores (0–7)
+## How the score is computed (step by step)
 
-A simple, practical interpretation for your use case:
+For each job title (e.g. “VP Product”, “Senior Engineer”, “Product Owner”):
 
-- **6–7**: Executive / key stakeholders (C-level, VP, Directors, Heads, very senior managers).
-- **4–5.5**: Senior ICs and important managers (Senior Engineer, Principal Engineer, Senior Controller, Product Owner, Technical Account Manager, etc.).
-- **2.5–4**: Mid-level professionals and specialists (Engineers, Designers, Consultants, Customer Success, etc.).
-- **0–2.5**: Entry-level, internships, support roles, or low-information titles.
+1. **Keyword check (symbolic rules)**  
+   We look for configured keywords in the (normalized) title.  
+   - “Co-Founder and CEO” → matches `co-founder`, `ceo`, `founder` → strong signal 7.  
+   - “Senior Engineer” → matches `senior`, `engineer` → mid–high signal.  
+   - “Product Owner” → matches `product owner` → signal around 5.  
+   If there are direct matches, we use the **average** of the matched keyword scores.
 
-These bands are not hard constraints, but they are useful for:
+2. **Match to standardized job titles**  
+   We compare the job title to all taxonomy titles using the embeddings model.  
+   The closest standardized title gives a **taxonomy seniority** (and department).  
+   Example: “Head of Sales Engineering” may land close to senior ICT or sales/marketing roles and pull the score up.
 
-- Prioritizing **who to talk to first** in accounts.
-- Segmenting employees into seniority tiers for reporting or routing.
+3. **Combine keyword signal + taxonomy signal**  
+   - **If we have a direct keyword hit** (e.g. we literally saw `vp`, `director`, `head of`, `senior`, `manager`):  
+     We take the **maximum** of keyword-based seniority and taxonomy seniority.  
+     Reason: we trust explicit title wording for high-seniority roles and want to avoid under-scoring leaders.  
+   - **If we only have a semantic fallback** (keyword came from similarity, not exact match):  
+     We take the **average** of keyword score and taxonomy (closest job title) score.  
+     Reason: both signals are more uncertain, so we balance them.
 
-Because both ISCO and keywords are **externalized to CSV files**, you can refine this behavior over time **without touching the Python code**. Use:
+4. **Final score**  
+   The result is **`Seniority__c`** (or `predicted_seniority`) between **0 and 7**.
 
-- `data/in/isco_08.csv` to tune standardized occupation seniority.
-- `data/in/keywords_seniority.csv` to tune direct and semantic keyword influence.
+---
+
+## Interpretation of the final score (0–7)
+
+- **6–7:** C-level, VP, Directors, Heads, key senior managers.  
+- **4–5.5:** Senior ICs and important managers (Senior/Principal Engineers, Senior Controller, Product Owner, etc.).  
+- **2.5–4:** Mid-level professionals and specialists (Engineers, Designers, Consultants, Customer Success, etc.).  
+- **0–2.5:** Interns, junior/support roles, or unclear titles.
+
+This design:
+
+- Uses one **consistent job title taxonomy** from BERTopic + keyword rules + embeddings.
+- Keeps configuration in CSV files.
+- Produces **predictable, explainable 0–7 seniority scores** for stakeholder-facing reporting.
+- Avoids under-scoring high seniorities (bias to keep leaders at the top).
+- Still differentiates between levels of ICs and support roles.
+
+---
+
+## Keboola transformation: input tables
+
+| Table                      | Purpose |
+|----------------------------|--------|
+| **contact.csv**            | Input table with `contact_id` and `job_title` to process. |
+| **abbreviations.csv**      | Maps abbreviations (e.g. `"vp"`, `"r&d"`) to full forms (e.g. `"vice president"`, `"research and development"`) for text preprocessing. |
+| **keywords_seniority.csv** | Maps seniority keywords (e.g. `"senior"`, `"director"`) to scores 0–7 for direct keyword matching. |
+| **standardized_job_titles.csv** | BERTopic taxonomy: standardized titles with seniority and department. Used for semantic matching via embeddings (generated with `sentence-transformers/all-MiniLM-L6-v2`). |
+| **noise_tokens.csv**       | Tokens to remove during normalization (e.g. locations, regions, company names) so we focus on job function. |
+
+---
+
+## Keboola transformation: output table
+
+**contact_taxonomy_seniority**
+
+| Column                      | Description |
+|-----------------------------|-------------|
+| **contact_id**              | Primary key. |
+| **job_title**               | Raw job title. |
+| **Standardized_Job_Title__c** | Semantically closest job title from `standardized_job_titles.csv` (column `standardized_job_title`). |
+| **Standardized_Departments__c** | Department from the taxonomy mapping. |
+| **Seniority__c**            | Seniority 0–7 from the hybrid model. If a keyword is found: combination of keyword seniority and taxonomy seniority (e.g. average of keyword scores, then max of keyword vs taxonomy). If no keyword is found: seniority comes from the closest standardized job title in the taxonomy. |
+
+---
+
+## Summary
+
+- **Taxonomy source:** Standardized job titles from a **BERTopic**-generated dataset (99 titles), **not** ISCO-08.
+- **Scoring:** Hybrid of **keyword rules** (`keywords_seniority.csv`) and **semantic matching** to the BERTopic taxonomy using **sentence-transformers/all-MiniLM-L6-v2**.
+- **Output:** `Standardized_Job_Title__c`, `Standardized_Departments__c`, `Seniority__c` for each contact’s `job_title`.
+
+Configuration is kept in CSV files so you can refine keywords and taxonomy without changing the core script.
