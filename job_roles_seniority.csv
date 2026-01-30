@@ -1,0 +1,101 @@
+title,keyword_score,keyword_source,level1_score,level2_score,level3_score,predicted_seniority
+Social Media Manager,5.0,primary,,6.0,5.006079050230215,5.0
+Frontend Web Developer,3.0,secondary,,,1.925141969116943,2.4625709845584716
+Quality Control Manager,5.0,primary,5.0,5.0,4.670387850386746,5.0
+Wireless Network Engineer,3.0,primary,,,3.8511273690341103,3.0
+Conference Manager,5.0,primary,1.0,1.0,3.70080146581641,5.0
+Quality Assurance Analyst,3.0,primary,,3.025248406749149,3.016896756473636,3.0
+Classroom Teacher,,,1.0,2.9658189326425237,3.603091082766029,3.603091082766029
+User Interface Designer,3.0,secondary,,3.0,3.384134788582202,3.192067394291101
+Interaction Designer,3.0,secondary,,,5.313530179940854,4.156765089970428
+Wedding Consultant,4.0,secondary,,,5.353269450336358,4.676634725168179
+Performance Testing Specialist,3.0,primary,,4.0,3.696037721845405,3.0
+Family Law Attorney,,,3.0,3.0,3.651532767935291,3.651532767935291
+Mechanical Design Engineer,3.0,primary,,4.0,4.656764243734898,3.0
+Network Security Analyst,3.0,primary,,2.0,2.812672579037636,3.0
+Sales Account Manager,5.0,primary,3.0,3.0,3.66968285709689,5.0
+Product Brand Manager,5.0,primary,5.0,4.541953101869344,4.3749931048253785,5.0
+School Social Worker,,,,,2.6635735019194247,2.6635735019194247
+Content Creator,,,,,2.6231356767712772,2.6231356767712772
+Deliverability Analyst,3.0,primary,,4.0,4.009507653264998,3.0
+HR Coordinator,3.0,primary,,,4.030423115196216,3.0
+Legal Secretary,,,,,3.9741138381836363,3.9741138381836363
+Family Nurse Practitioner,,,,2.0,3.647043544149494,3.647043544149494
+Account Strategist,,,,5.0,4.343294978390142,4.343294978390142
+Backend Developer,3.0,secondary,,,2.5867361463608183,2.7933680731804094
+Supply Chain Coordinator,3.0,primary,5.0,4.509595176552258,3.998452709154152,3.0
+Supply Chain Coordinator,3.0,primary,5.0,4.509595176552258,3.998452709154152,3.0
+B2B Sales Consultant,4.0,secondary,3.0,3.0,3.3215586833575514,3.6607793416787757
+Structural Engineer,3.0,primary,,4.0,3.591084919300246,3.0
+Security Operations Center (SOC) Analyst,3.0,primary,,2.0,2.538956479173535,3.0
+Front-End Developer,3.0,secondary,5.0,5.0,3.7393050114531405,3.3696525057265703
+Tax Planner,,,3.0,3.0,3.3933692872776744,3.3933692872776744
+Event Coordinator,3.0,primary,,,4.294530193558333,3.0
+Clinical Psychologist,,,,5.0,5.0,5.0
+Electrical Engineer,3.0,primary,1.0,2.7501459704635316,3.437388126433555,3.0
+Lighting Designer,3.0,secondary,,,2.634989778612771,2.817494889306386
+Business Intelligence Analyst,3.0,primary,,,4.349100809937149,3.0
+Content Writer,,,,3.482953980078983,4.043244550745981,4.043244550745981
+User Interface Designer,3.0,secondary,,3.0,3.384134788582202,3.192067394291101
+Personal Tax Consultant,4.0,secondary,,2.0,3.3305405580934004,3.6652702790467
+Automation Tester,,,,4.0,2.937860189862584,2.937860189862584
+Sales Account Executive,7.0,primary,3.0,3.0,3.651164997677495,7.0
+IT Support Specialist,3.0,primary,,,3.6775359613138296,3.0
+Account Strategist,,,,5.0,4.343294978390142,4.343294978390142
+Social Media Manager,5.0,primary,,6.0,5.006079050230215,5.0
+Database Developer,3.0,secondary,,,2.3229207339304994,2.6614603669652497
+Social Science Researcher,,,,3.7918423442281335,4.210301719211051,4.210301719211051
+Record Keeper,,,2.0,,4.335667563052448,4.335667563052448
+Staff Nurse,,,1.0,1.454748237848922,1.3003091742784698,1.3003091742784698
+International Tax Consultant,4.0,secondary,,,3.9962449635263537,3.998122481763177
+Risk Analyst,3.0,primary,,2.5265920664055743,3.3331829901089574,3.0
+Speech Pathologist,,,1.0,2.792441087204206,2.792441087204206,2.792441087204206
+Regional Sales Director,7.0,primary,3.0,3.0,3.0,7.0
+Mental Health Counselor,,,,,3.311206928756401,3.311206928756401
+Family Nurse Practitioner,,,,2.0,3.647043544149494,3.647043544149494
+Urban Planner,,,,,5.0,5.0
+Strategic Account Manager,5.0,primary,,5.0,5.0,5.0
+User Researcher,,,,,3.3432500776582024,3.3432500776582024
+Sales Account Manager,5.0,primary,3.0,3.0,3.66968285709689,5.0
+Financial Analyst,3.0,primary,,3.0,2.6980083034226627,3.0
+Desktop Support Technician,,,,,2.6112585192177105,2.6112585192177105
+Art Curator,,,,2.0,2.2981825341016884,2.2981825341016884
+Sales Account Executive,7.0,primary,3.0,3.0,3.651164997677495,7.0
+Mobile App Developer,3.0,secondary,,,3.0201315995106883,3.010065799755344
+Agile Project Manager,5.0,primary,,,5.0,5.0
+Structural Engineer,3.0,primary,,4.0,3.591084919300246,3.0
+Service Quality Assurance Manager,5.0,primary,,,3.017336324349501,5.0
+Procurement Analyst,3.0,primary,5.0,4.482586083208743,3.9799613066549564,3.0
+Family Counselor,,,,3.0,3.3125274447541426,3.3125274447541426
+Logistics Analyst,3.0,primary,,,4.002215995081347,3.0
+Data Architect,,,,,4.046664130735211,4.046664130735211
+Regional Sales Director,7.0,primary,3.0,3.0,3.0,7.0
+Logistics Analyst,3.0,primary,,,4.002215995081347,3.0
+User Interface Designer,3.0,secondary,,3.0,3.384134788582202,3.192067394291101
+Quality Assurance Analyst,3.0,primary,,3.025248406749149,3.016896756473636,3.0
+Quality Assurance Analyst,3.0,primary,,3.025248406749149,3.016896756473636,3.0
+Documentation Specialist,3.0,primary,,,4.348797961393188,3.0
+Financial Accountant,,,1.0,2.9836770936963677,3.647327648027713,3.647327648027713
+Inside Sales Representative,,,3.0,2.6746479327321087,2.6746479327321087,2.6746479327321087
+Strategic Account Manager,5.0,primary,,5.0,5.0,5.0
+Network Security Analyst,3.0,primary,,2.0,2.812672579037636,3.0
+Inventory Manager,5.0,primary,5.0,4.484201961713921,4.6582569456346254,5.0
+Automation Test Engineer,3.0,primary,,4.0,3.6509590026528924,3.0
+User Interface Designer,3.0,secondary,,3.0,3.384134788582202,3.192067394291101
+Inside Sales Representative,,,3.0,2.6746479327321087,2.6746479327321087,2.6746479327321087
+Sustainability Consultant,4.0,secondary,,,5.0,4.5
+Electronics Hardware Engineer,3.0,primary,,4.0,3.5807274885449294,3.0
+Systems Integration Specialist,3.0,primary,,2.0,3.396263806882346,3.0
+Brand Strategist,,,5.0,5.492064915873321,5.330024629902749,5.330024629902749
+Electrical Engineer,3.0,primary,1.0,2.7501459704635316,3.437388126433555,3.0
+Acute Care Nurse Practitioner,,,,2.0,3.3221101048702626,3.3221101048702626
+Trial Attorney,,,,2.0,3.3099568366420136,3.3099568366420136
+Network Security Engineer,3.0,primary,,2.0,2.7735184139874214,3.0
+Research Psychologist,,,,5.0,4.389945593820205,4.389945593820205
+Art Education Coordinator,3.0,primary,,2.0,2.8593576156103,3.0
+Talent Acquisition Manager,5.0,primary,5.0,5.0,5.0,5.0
+Classroom Teacher,,,1.0,2.9658189326425237,3.603091082766029,3.603091082766029
+Inventory Control Specialist,3.0,primary,,4.0,3.3097430693039827,3.0
+Corporate Attorney,,,3.0,3.0,3.0,3.0
+SQL Database Developer,3.0,secondary,,4.0,3.347902186028813,3.1739510930144066
+Procurement Manager,5.0,primary,5.0,4.975696909988767,4.975696909988767,5.0

@@ -1,0 +1,4 @@
+pandas
+pandasql
+sentence_transformers
+pytorch
